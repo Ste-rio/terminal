@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ПОЧТИ У ЦЕЛИ</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: #0d0e11;
+            background-image: radial-gradient(circle at center, #1e2128 0%, #090a0c 100%);
+            color: #e0e0e0;
+            font-family: 'Courier New', Courier, monospace;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        /* Дверца сейфа */
+        .safe-door {
+            position: relative;
+            background: linear-gradient(145deg, #2b2f36, #1a1c20);
+            border: 8px solid #3c414a;
+            border-radius: 18px;
+            box-shadow: 
+                0 25px 60px rgba(0, 0, 0, 0.9),
+                inset 0 0 25px rgba(0, 0, 0, 0.8),
+                inset 0 2px 3px rgba(255, 255, 255, 0.15);
+            max-width: 460px;
+            width: 100%;
+            padding: 55px 25px 40px;
+            text-align: center;
+        }
+
+        /* Заклёпки по углам сейфа */
+        .rivet {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            background: radial-gradient(circle at 30% 30%, #686f7c, #1c1f24);
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.8);
+        }
+        .rivet.tl { top: 14px; left: 14px; }
+        .rivet.tr { top: 14px; right: 14px; }
+        .rivet.bl { bottom: 14px; left: 14px; }
+        .rivet.br { bottom: 14px; right: 14px; }
+
+        /* Потёртая надпись в уголке */
+        .scratched-note {
+            position: absolute;
+            top: 16px;
+            left: 38px;
+            font-size: 13px;
+            color: rgba(210, 210, 200, 0.35);
+            transform: rotate(-4deg);
+            letter-spacing: 1px;
+            text-shadow: 1px 1px 0px rgba(0, 0, 0, 0.9);
+            border-bottom: 1px dashed rgba(210, 210, 200, 0.2);
+            padding-bottom: 2px;
+            user-select: none;
+            pointer-events: none;
+        }
+
+        /* Круглый маховик/ручка сейфа для антуража */
+        .vault-wheel {
+            width: 74px;
+            height: 74px;
+            margin: 0 auto 25px;
+            border-radius: 50%;
+            border: 6px solid #49505b;
+            background: radial-gradient(circle, #353a42 30%, #181a1f 100%);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.7), inset 0 0 10px rgba(0,0,0,0.8);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .vault-wheel::before, .vault-wheel::after {
+            content: '';
+            position: absolute;
+            background: #555d69;
+        }
+        .vault-wheel::before { width: 100%; height: 6px; }
+        .vault-wheel::after { width: 6px; height: 100%; }
+
+        .vault-center {
+            width: 22px;
+            height: 22px;
+            background: #23272d;
+            border: 3px solid #636b78;
+            border-radius: 50%;
+            z-index: 2;
+        }
+
+        /* Панель с 6 ячейками */
+        .keypad-frame {
+            background: #111317;
+            border: 3px solid #353942;
+            border-radius: 10px;
+            padding: 20px 12px;
+            box-shadow: inset 0 5px 15px rgba(0,0,0,0.95);
+        }
+
+        .code-inputs {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .code-cell {
+            width: 46px;
+            height: 58px;
+            background: #071209;
+            border: 2px solid #2b382e;
+            border-radius: 6px;
+            color: #39ff14;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 30px;
+            font-weight: bold;
+            text-align: center;
+            text-shadow: 0 0 8px rgba(57, 255, 20, 0.6);
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .code-cell:focus {
+            border-color: #39ff14;
+            box-shadow: 0 0 12px rgba(57, 255, 20, 0.35);
+        }
+
+        /* Сообщение об ошибке */
+        .error-msg {
+            min-height: 28px;
+            margin-top: 18px;
+            color: #ff3b3b;
+            font-size: 16px;
+            font-weight: bold;
+            text-shadow: 0 0 8px rgba(255, 59, 59, 0.5);
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .error-msg.visible {
+            opacity: 1;
+        }
+
+        /* Анимация тряски при ошибке */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+
+        .shake {
+            animation: shake 0.35s ease-in-out;
+        }
+
+        /* Финальный экран после открытия */
+        #unlocked-screen {
+            display: none;
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+            animation: fadeIn 0.8s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.96); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .secret-image {
+            max-width: 100%;
+            max-height: 75vh;
+            border: 3px solid #2a2a2a;
+            box-shadow: 0 0 35px rgba(255, 0, 0, 0.25);
+            margin-bottom: 22px;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .secret-caption {
+            font-size: 20px;
+            line-height: 1.5;
+            color: #f2f2f2;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px 20px;
+            border-left: 4px solid #b30000;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+        }
+
+        @media (max-width: 420px) {
+            .code-cell {
+                width: 38px;
+                height: 50px;
+                font-size: 24px;
+            }
+            .code-inputs {
+                gap: 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ЭКРАН СЕЙФА -->
+    <div class="safe-door" id="safe-box">
+        <div class="rivet tl"></div>
+        <div class="rivet tr"></div>
+        <div class="rivet bl"></div>
+        <div class="rivet br"></div>
+
+        <div class="scratched-note">Найди кодик</div>
+
+        <div class="vault-wheel">
+            <div class="vault-center"></div>
+        </div>
+
+        <div class="keypad-frame">
+            <div class="code-inputs" id="inputs-container">
+                <input type="tel" maxlength="1" class="code-cell" inputmode="numeric" autocomplete="off">
+                <input type="tel" maxlength="1" class="code-cell" inputmode="numeric" autocomplete="off">
+                <input type="tel" maxlength="1" class="code-cell" inputmode="numeric" autocomplete="off">
+                <input type="tel" maxlength="1" class="code-cell" inputmode="numeric" autocomplete="off">
+                <input type="tel" maxlength="1" class="code-cell" inputmode="numeric" autocomplete="off">
+                <input type="tel" maxlength="1" class="code-cell" inputmode="numeric" autocomplete="off">
+            </div>
+        </div>
+
+        <div class="error-msg" id="error-text">не правильно, дурак</div>
+    </div>
+
+    <!-- ЭКРАН С НАГРАДОЙ ПОСЛЕ ВВОДА ПРАВИЛЬНОГО КОДА -->
+    <div id="unlocked-screen">
+        <!-- Картинка должна лежать в той же папке на GitHub под именем secret.jpg -->
+        <img src="secret.jpg" alt="?" class="secret-image">
+        <div class="secret-caption">скинь это в окнутые первым, и посмотри что будет</div>
+    </div>
+
+    <script>
+        // Зашифрованный код 110826 (чтобы нельзя было подсмотреть в коде страницы)
+        const TARGET_HASH = "7b86f7f635184941444221bf27b3f09c86591a2d6731a9a292c4182896032200";
+
+        const cells = document.querySelectorAll('.code-cell');
+        const safeBox = document.getElementById('safe-box');
+        const errorText = document.getElementById('error-text');
+        const unlockedScreen = document.getElementById('unlocked-screen');
+
+        async function sha256(message) {
+            const msgBuffer = new TextEncoder().encode(message);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        // Автофокус на первую ячейку при загрузке
+        window.addEventListener('load', () => cells[0].focus());
+
+        cells.forEach((cell, index) => {
+            cell.addEventListener('input', (e) => {
+                // Оставляем только цифры
+                cell.value = cell.value.replace(/[^0-9]/g, '');
+
+                if (cell.value.length === 1) {
+                    errorText.classList.remove('visible');
+                    if (index < cells.length - 1) {
+                        cells[index + 1].focus();
+                    } else {
+                        checkCode();
+                    }
+                }
+            });
+
+            // Удобное удаление по Backspace
+            cell.addEventListener('keydown', (e) => {
+                if (e.key === 'Backspace' && cell.value === '' && index > 0) {
+                    cells[index - 1].focus();
+                }
+            });
+        });
+
+        async function checkCode() {
+            const enteredCode = Array.from(cells).map(c => c.value).join('');
+            if (enteredCode.length < 6) return;
+
+            const enteredHash = await sha256(enteredCode);
+
+            if (enteredHash === TARGET_HASH) {
+                // Код верный — открываем сейф
+                safeBox.style.display = 'none';
